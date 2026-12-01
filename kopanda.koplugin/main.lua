@@ -29,6 +29,7 @@ local SubjectsScreen = require("subjects_screen")
 local Swatch = require("swatch")
 local UIManager = require("ui/uimanager")
 local UpdateMenu = require("update_menu")
+local WakeRefresh = require("kopanda_wake_refresh")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local logger = require("logger")
 -- Required here only so they load while the plugin root is on package.path; the modules that
@@ -397,6 +398,15 @@ function KoPanda:onCloseWidget()
         Home.close()
         LibraryChrome.close()
     end
+end
+
+-- Broadcast to every window on wake (frontend/device/generic/device.lua:1125). Returns nothing, so the event reaches
+-- the other windows.
+function KoPanda:onResume()
+    if self.refused then
+        return
+    end
+    WakeRefresh.on_resume()
 end
 
 -- The home from anywhere: in the file manager it goes up (nothing happens when it is up); in

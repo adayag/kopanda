@@ -2452,6 +2452,25 @@ but the badge or the Download row would quietly go. Re-check this entry when cwn
   is painted between two inversions of the whole bitmap.
 - The bitmap is in the screen's own type (`Screen.bb:getType()`, `base/ffi/blitbuffer.lua:707`).
 
+### The wake from hibernation: `Resume`, `Device.canDeepSleep` and powerd's session tracker
+
+- `Resume` is broadcast to every window by `Device:_afterResume` (`frontend/device/generic/device.lua:1125`), from the
+  Kindle's `outofScreenSaver` through `powerd:afterResume` (`frontend/device/kindle/device.lua:832`,
+  `frontend/device/kindle/powerd.lua:330-334`). `broadcastEvent` doesn't stop at a true return
+  (`frontend/ui/uimanager.lua:1042-1061`); a file manager or reader passes it to its plugin instances
+  (`frontend/ui/widget/container/widgetcontainer.lua:80-89`), so `KoPanda:onResume` returns nothing.
+- `outofScreenSaver` closes the screensaver and queues `setDirty("all", "full")` on the next tick
+  (`frontend/device/kindle/device.lua:786-790`). After a hibernation it refreshes only the bottom tenth, 1.5 s on
+  (`:794-815`). On the Colorsoft (KOReader v2026.07.2, whose `frontend/device/kindle/` matches the pinned build here)
+  the sleep screen stays up over both, so `kopanda_wake_refresh.lua` queues one more `setDirty("all", "full")`
+  `DELAY_S` after a hibernation wake.
+- A hibernation wake is decided as `:794-798` decides it: `Device.canDeepSleep` and
+  `Device.last_suspend_time > time.s(Device.hibernationDelay)` (set in `Kindle:init`, `:636-661`, from
+  `/var/local/appreg.db`; `last_suspend_time` in `wakeupFromSuspend`, `:842-847`), and
+  `/var/local/system/powerd/hibernate_session_tracker` modified within 60 s. `last_suspend_time` keeps its value
+  through a short sleep that never suspends, so the tracker is what tells a fresh hibernation from that one.
+  Elsewhere `canDeepSleep` is nil and nothing is queued.
+
 ### Battery statistics, `settings/battery_stats.lua`
 
 - `device_stats.lua` reads KOReader's Battery statistics file (`plugins/batterystat.koplugin/main.lua:17`) through
